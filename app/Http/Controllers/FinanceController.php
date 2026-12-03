@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinanceController extends Controller
 {
@@ -224,5 +225,36 @@ class FinanceController extends Controller
         $savingsGoal->increment('current_amount', (float) $validated['amount']);
 
         return back()->with('success', 'Épargne mise à jour.');
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $user = $request->user();
+        $currency = $user->profile?->currency ?? 'FCFA';
+        $transactions = $user->transactions()
+            ->with('category')
+            ->orderByDesc('transaction_date')
+            ->get();
+
+        $filename = 'my-life-ai-finances-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($transactions, $currency) {
+            $out = fopen('php://output', 'w');
+            // UTF-8 BOM pour Excel
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Date', 'Type', 'Libellé', 'Catégorie', "Montant ({$currency})", 'Description'], ';');
+
+            foreach ($transactions as $tx) {
+                fputcsv($out, [
+                    optional($tx->transaction_date)->format('Y-m-d'),
+                    $tx->type === 'income' ? 'Revenu' : 'Dépense',
+                    $tx->label,
+                    $tx->category?->name ?? 'Non classé',
+                    (string) $tx->amount,
+                    $tx->description ?? '',
+                ], ';');
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

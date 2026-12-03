@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { Bot, Send, CheckCircle2, Plus, MessageSquare } from 'lucide-react';
+import { Bot, Send, CheckCircle2, Plus, MessageSquare, Mic, MicOff, Volume2 } from 'lucide-react';
 
 export default function AssistantIndex({ conversations, activeConversation }) {
     const [prompt, setPrompt] = useState('');
     const [sending, setSending] = useState(false);
+    const [listening, setListening] = useState(false);
 
     const handleSend = (e) => {
         e.preventDefault();
@@ -22,6 +23,37 @@ export default function AssistantIndex({ conversations, activeConversation }) {
                 onSuccess: () => setPrompt(''),
             }
         );
+    };
+
+    const toggleVoiceInput = () => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            alert('La dictée vocale nécessite un navigateur compatible (Chrome / Edge).');
+            return;
+        }
+        if (listening) return;
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'fr-FR';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        setListening(true);
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            setPrompt((prev) => (prev ? `${prev} ${transcript}` : transcript));
+        };
+        recognition.onerror = () => setListening(false);
+        recognition.onend = () => setListening(false);
+        recognition.start();
+    };
+
+    const speakText = (text) => {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ''));
+        utterance.lang = 'fr-FR';
+        window.speechSynthesis.speak(utterance);
     };
 
     const quickPrompts = [
@@ -72,7 +104,7 @@ export default function AssistantIndex({ conversations, activeConversation }) {
                                     <Bot className="w-6 h-6" />
                                 </div>
                                 <div>
-                                    <h3 className="font-semibold text-base">Discutez avec MY LIFE AI</h3>
+                                    <h3 className="font-semibold text-base">Discutez avec MY LIFE AI (Texte ou Voix)</h3>
                                     <p className="text-sm text-slate-500 mt-1">
                                         Votre assistant consulte vos vraies données (finances, tâches, objectifs, journal) et demande toujours confirmation avant toute modification.
                                     </p>
@@ -102,6 +134,19 @@ export default function AssistantIndex({ conversations, activeConversation }) {
                                     >
                                         {m.content}
 
+                                        {m.role === 'assistant' && (
+                                            <div className="mt-2 flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => speakText(m.content)}
+                                                    className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-blue-600"
+                                                    title="Écouter la réponse"
+                                                >
+                                                    <Volume2 className="w-3.5 h-3.5" /> Écouter
+                                                </button>
+                                            </div>
+                                        )}
+
                                         {m.pending_action_json && (
                                             <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
                                                 <p className="text-xs font-medium mb-2">
@@ -129,11 +174,23 @@ export default function AssistantIndex({ conversations, activeConversation }) {
                     </div>
 
                     <form onSubmit={handleSend} className="p-4 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+                        <button
+                            type="button"
+                            onClick={toggleVoiceInput}
+                            className={`px-3 py-2.5 rounded-xl border text-sm flex items-center justify-center ${
+                                listening
+                                    ? 'bg-rose-600 text-white border-rose-600 animate-pulse'
+                                    : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            }`}
+                            title="Dicter au micro"
+                        >
+                            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                        </button>
                         <input
                             type="text"
                             value={prompt}
                             onChange={(e) => setPrompt(e.target.value)}
-                            placeholder="Posez une question ou demandez un plan d'action..."
+                            placeholder="Posez une question ou dictez au micro..."
                             className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                         <button

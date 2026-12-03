@@ -14,7 +14,7 @@ import {
     YAxis,
     CartesianGrid,
 } from 'recharts';
-import { Plus, Trash2, Pencil, CheckCircle, AlertTriangle, Wallet, PiggyBank, CreditCard } from 'lucide-react';
+import { Plus, Trash2, Pencil, CheckCircle, AlertTriangle, Wallet, PiggyBank, CreditCard, Download, Printer } from 'lucide-react';
 
 export default function FinancesIndex({ summary, transactions, categories, needs, debts, savingsGoals }) {
     const { auth } = usePage().props;
@@ -132,27 +132,44 @@ export default function FinancesIndex({ summary, transactions, categories, needs
                 </div>
             </div>
 
-            {/* Tabs */}
-            <div className="flex flex-wrap gap-2 mb-6 border-b border-slate-200 dark:border-slate-800 pb-3">
-                {[
-                    { id: 'transactions', label: 'Revenus & Dépenses' },
-                    { id: 'budgets', label: 'Budgets' },
-                    { id: 'needs', label: 'Besoins' },
-                    { id: 'debts', label: 'Dettes & Épargne' },
-                    { id: 'stats', label: 'Statistiques' },
-                ].map((t) => (
-                    <button
-                        key={t.id}
-                        onClick={() => setTab(t.id)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                            tab === t.id
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                        }`}
+            {/* Tabs + Exports */}
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div className="flex flex-wrap gap-2">
+                    {[
+                        { id: 'transactions', label: 'Revenus & Dépenses' },
+                        { id: 'budgets', label: 'Budgets' },
+                        { id: 'needs', label: 'Besoins' },
+                        { id: 'debts', label: 'Dettes & Épargne' },
+                        { id: 'stats', label: 'Statistiques' },
+                    ].map((t) => (
+                        <button
+                            key={t.id}
+                            onClick={() => setTab(t.id)}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                tab === t.id
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            }`}
+                        >
+                            {t.label}
+                        </button>
+                    ))}
+                </div>
+                <div className="flex items-center gap-2 print:hidden">
+                    <a
+                        href="/finances/export-csv"
+                        className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
-                        {t.label}
+                        <Download className="w-3.5 h-3.5" /> CSV (Excel)
+                    </a>
+                    <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                        <Printer className="w-3.5 h-3.5" /> Imprimer / PDF
                     </button>
-                ))}
+                </div>
             </div>
 
             {/* TAB 1 : TRANSACTIONS */}

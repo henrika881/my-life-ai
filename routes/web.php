@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/debts/{debt}/repay', [FinanceController::class, 'repayDebt'])->name('debts.repay');
         Route::post('/savings', [FinanceController::class, 'storeSavings'])->name('savings.store');
         Route::post('/savings/{savingsGoal}/add', [FinanceController::class, 'addSavingsAmount'])->name('savings.add');
+        Route::get('/export-csv', [FinanceController::class, 'exportCsv'])->name('exportCsv');
     });
 
     // Module 3 : Objectifs
@@ -73,6 +74,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('journal')->name('journal.')->group(function () {
         Route::get('/', [JournalController::class, 'index'])->name('index');
         Route::post('/', [JournalController::class, 'store'])->name('store');
+        Route::post('/ai-report', [JournalController::class, 'generateAiReport'])->name('aiReport');
         Route::delete('/{journal}', [JournalController::class, 'destroy'])->name('destroy');
     });
 

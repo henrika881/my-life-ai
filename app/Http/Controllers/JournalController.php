@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Journal;
+use App\Services\AI\AssistantService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,10 @@ use Inertia\Response;
 
 class JournalController extends Controller
 {
+    public function __construct(private AssistantService $assistantService)
+    {
+    }
+
     public function index(Request $request): Response
     {
         $journals = $request->user()->journals()
@@ -21,6 +26,7 @@ class JournalController extends Controller
         return Inertia::render('Journal/Index', [
             'journals' => $journals,
             'today' => Carbon::today()->toDateString(),
+            'aiReport' => $request->session()->get('ai_journal_report'),
         ]);
     }
 
@@ -68,5 +74,33 @@ class JournalController extends Controller
         $journal->delete();
 
         return back()->with('success', 'Entrée supprimée.');
+    }
+
+    public function generateAiReport(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'period' => ['required', 'in:week,month'],
+        ]);
+
+        $days = $validated['period'] === 'week' ? 7 : 30;
+        $label = $validated['period'] === 'week' ? '7 derniers jours' : '30 derniers jours';
+
+        $entries = $request->user()->journals()
+            ->whereDate('entry_date', '>=', Carbon::today()->subDays($days)->toDateString())
+            ->orderBy('entry_date')
+            ->get();
+
+        if ($entries->isEmpty()) {
+            return back()->with('error', "Aucune entrée de journal sur les {$label} pour générer un bilan.");
+        }
+
+        $prompt = "Fais-moi un bilan honnête et structuré de mes {$label} (progrès, points forts, difficultés récurrentes et 3 actions concrètes d'amélioration) basé uniquement sur mes entrées de journal.";
+        $result = $this->assistantService->reply($request->user(), $prompt);
+
+        return back()->with('ai_journal_report', [
+            'period' => $label,
+            'content' => $result['content'],
+            'generated_at' => now()->format('d/m/Y H:i'),
+        ]);
     }
 }

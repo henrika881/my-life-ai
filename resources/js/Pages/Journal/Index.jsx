@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import { BookOpen, Sparkles, Trash2 } from 'lucide-react';
 
-export default function JournalIndex({ journals, today }) {
+export default function JournalIndex({ journals, today, aiReport }) {
+    const [generating, setGenerating] = useState(false);
+
     const form = useForm({
         entry_date: today,
         activities_done: '',
@@ -20,9 +23,54 @@ export default function JournalIndex({ journals, today }) {
         form.post('/journal', { onSuccess: () => form.reset('activities_done', 'learned', 'difficulties', 'results', 'improvements') });
     };
 
+    const requestAiReport = (period) => {
+        setGenerating(true);
+        router.post('/journal/ai-report', { period }, {
+            preserveScroll: true,
+            onFinish: () => setGenerating(false),
+        });
+    };
+
     return (
         <AppLayout title="Mon journal personnel">
             <Head title="Mon journal" />
+
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+                <div>
+                    <h2 className="font-semibold text-sm">Bilans automatiques par l'IA</h2>
+                    <p className="text-xs text-slate-500">Synthèse basée uniquement sur vos journaux réellement enregistrés.</p>
+                </div>
+                <div className="flex gap-2">
+                    <button
+                        type="button"
+                        disabled={generating}
+                        onClick={() => requestAiReport('week')}
+                        className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                        <Sparkles className="w-3.5 h-3.5" /> {generating ? 'Analyse...' : 'Bilan 7 jours'}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={generating}
+                        onClick={() => requestAiReport('month')}
+                        className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
+                    >
+                        <Sparkles className="w-3.5 h-3.5 text-blue-600" /> Bilan 30 jours
+                    </button>
+                </div>
+            </div>
+
+            {aiReport && (
+                <div className="mb-6 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-900 rounded-2xl p-5">
+                    <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-semibold text-blue-800 dark:text-blue-200 flex items-center gap-1.5">
+                            <Sparkles className="w-4 h-4" /> Bilan IA ({aiReport.period})
+                        </span>
+                        <span className="text-[11px] text-slate-500">{aiReport.generated_at}</span>
+                    </div>
+                    <p className="text-sm whitespace-pre-line text-slate-800 dark:text-slate-100">{aiReport.content}</p>
+                </div>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <form onSubmit={submit} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3 h-fit">
