@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Services\AI;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class AssistantService
+{
+    public function __construct(private ContextBuilderService $contextBuilder)
+    {
+    }
+
+    /**
+     * Retourne ['content' => string, 'pending_action' => array|null]
+     */
+    public function reply(User $user, string $prompt, array $history = []): array
+    {
+        $context = $this->contextBuilder->build($user);
+        $apiKey = config('ai.api_key');
+        $provider = config('ai.provider', 'gemini');
+
+        // Détection d'actions structurées nécessitant confirmation utilisateur
+        $pendingAction = $this->detectProposedAction($prompt, $context);
+
+        if (! empty($apiKey)) {
+            $llmReply = $this->callExternalLlm($provider, $apiKey, $prompt, $context, $history);
+            if ($llmReply !== null) {
+                return [
+                    'content' => $llmReply,
+                    'pending_action' => $pendingAction,
+                ];
+            }
+        }
+
+        // Moteur analytique local fondé 100% sur les données réelles de l'utilisateur
+        return [
+            'content' => $this->buildGroundedLocalResponse($prompt, $context, $pendingAction),
+            'pending_action' => $pendingAction,
+        ];
+    }
+
+    private function callExternalLlm(string $provider, string $apiKey, string $prompt, array $context, array $history): ?string
+    {
+        $systemPrompt = "Tu es MY LIFE AI, l'assistant personnel intelligent de {$context['user_name']}. "
+            . "Tu es amical, honnête, encourageant et rigoureux. "
+            . "RÈGLE ABSOLUE : N'invente JAMAIS de chiffres, de tâches, d'offres ou d'informations absentes du contexte JSON ci-dessous. "
+            . "Si une donnée manque, dis-le clairement. Devise : {$context['currency']}.\n\n"
+            . "CONTEXTE RÉEL DE L'UTILISATEUR :\n" . json_encode($context, JSON_UNESCAPED_UNICODE);
+
+        $verifyOption = app()->environment('local') ? false : true;
+
+        try {
+            if ($provider === 'openai') {
+                $messages = [['role' => 'system', 'content' => $systemPrompt]];
+                foreach (array_slice($history, -8) as $msg) {
+                    $messages[] = ['role' => $msg['role'], 'content' => $msg['content']];
+                }
+                $messages[] = ['role' => 'user', 'content' => $prompt];
+
+                $response = Http::timeout(config('ai.timeout', 30))
+                    ->withOptions(['verify' => $verifyOption])
+                    ->withToken($apiKey)
+                    ->post('https://api.openai.com/v1/chat/completions', [
+                        'model' => config('ai.model', 'gpt-4o-mini'),
+                        'messages' => $messages,
+                        'temperature' => 0.4,
+                    ]);
+
+                if ($response->successful()) {
+                    return $response->json('choices.0.message.content');
+                }
+            } else {
+                // Gemini API
+                $model = config('ai.model', 'gemini-2.5-flash');
+                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+
+                $contents = [];
+                foreach (array_slice($history, -8) as $msg) {
+                    $contents[] = [
+                        'role' => $msg['role'] === 'assistant' ? 'model' : 'user',
+                        'parts' => [['text' => $msg['content']]],
+                    ];
+                }
+                $contents[] = [
+                    'role' => 'user',
+                    'parts' => [['text' => $prompt]],
+                ];
+
+                $response = Http::timeout(config('ai.timeout', 30))
+                    ->withOptions(['verify' => $verifyOption])
+                    ->post($url, [
+                        'systemInstruction' => ['parts' => [['text' => $systemPrompt]]],
+                        'contents' => $contents,
+                    ]);
+
+                if ($response->successful()) {
+                    return $response->json('candidates.0.content.parts.0.text');
+                }
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return null;
+    }
+
+    private function detectProposedAction(string $prompt, array $context): ?array
+    {
+        $lower = Str::lower($prompt);
+
+        if (Str::contains($lower, ['data engineer', 'ingénieur data', 'ingenieur data', 'python']) &&
+            Str::contains($lower, ['objectif', 'programme', 'plan', 'étapes', 'etapes', 'devenir'])) {
+            return [
+                'type' => 'create_goal_with_steps',
+                'label' => 'Créer l\'objectif « Devenir Data Engineer » avec 6 étapes progressives',
+                'payload' => [
+                    'title' => 'Devenir Data Engineer',
+                    'category' => 'professional',
+                    'horizon' => 'long',
+                    'priority' => 'high',
+                    'steps' => [
+                        'Maîtriser Python (structures de données, pandas, scripts)',
+                        'Apprendre SQL avancé (jointures, fenêtres, optimisation)',
+                        'Comprendre la modélisation de bases de données (3NF, Data Warehouse)',
+                        'Découvrir les pipelines ETL / ELT et orchestration',
+                        'Développer 2 projets pratiques Data Engineering',
+                        'Publier les projets dans le portfolio',
+                    ],
+                ],
+            ];
+        }
+
+        if (Str::contains($lower, ['organiser ma journée', 'planning', 'organiser ma semaine', 'priorités'])) {
+            $topGoals = collect($context['active_goals'])->take(2);
+            $tasks = [];
+            $tomorrow = now()->addDay()->toDateString();
+
+            if ($topGoals->isNotEmpty()) {
+                $g = $topGoals->first();
+                $tasks[] = [
+                    'title' => "Avancer sur : {$g['title']}",
+                    'type' => 'learning',
+                    'priority' => 'high',
+                    'scheduled_date' => $tomorrow,
+                    'start_time' => '09:00',
+                    'end_time' => '11:00',
+                ];
+            } else {
+                $tasks[] = [
+                    'title' => 'Session de travail ciblée (Bloc Focus 90 min)',
+                    'type' => 'task',
+                    'priority' => 'high',
+                    'scheduled_date' => $tomorrow,
+                    'start_time' => '09:00',
+                    'end_time' => '10:30',
+                ];
+            }
+
+            $tasks[] = [
+                'title' => 'Bilan journalier et mise à jour des finances',
+                'type' => 'task',
+                'priority' => 'medium',
+                'scheduled_date' => $tomorrow,
+                'start_time' => '18:30',
+                'end_time' => '19:00',
+            ];
+
+            return [
+                'type' => 'create_tasks_batch',
+                'label' => 'Ajouter ces ' . count($tasks) . ' activités au planning de demain (' . $tomorrow . ')',
+                'payload' => ['tasks' => $tasks],
+            ];
+        }
+
+        return null;
+    }
+
+    private function buildGroundedLocalResponse(string $prompt, array $context, ?array $pendingAction): string
+    {
+        $lower = Str::lower($prompt);
+        $currency = $context['currency'];
+        $f = $context['finance'];
+
+        if (Str::contains($lower, ['dépense', 'depense', 'finance', 'budget', 'argent', 'solde'])) {
+            $lines = [
+                "📊 **Analyse financière réelle ({$context['today']}) :**",
+                "- Solde global calculé : **" . number_format($f['balance'], 0, ',', ' ') . " {$currency}**",
+                "- Revenus du mois : **" . number_format($f['monthly_income'], 0, ',', ' ') . " {$currency}**",
+                "- Dépenses du mois : **" . number_format($f['monthly_expense'], 0, ',', ' ') . " {$currency}**",
+                "- Épargne cumulée : **" . number_format($f['total_savings'], 0, ',', ' ') . " {$currency}**",
+            ];
+
+            if (! empty($f['exceeded_budgets'])) {
+                $lines[] = "\n⚠️ **Budgets dépassés :**";
+                foreach ($f['exceeded_budgets'] as $b) {
+                    $lines[] = "- {$b['category_name']} : " . number_format($b['spent'], 0, ',', ' ') . " / " . number_format($b['limit_amount'], 0, ',', ' ') . " {$currency}";
+                }
+            }
+
+            if ($f['monthly_expense'] > $f['monthly_income'] && $f['monthly_income'] > 0) {
+                $lines[] = "\n💡 **Conseil :** Vos dépenses mensuelles dépassent vos revenus ce mois-ci. Identifiez vos postes non essentiels dans l'onglet *Mes finances*.";
+            } else {
+                $lines[] = "\n💡 **Conseil :** Pensez à fixer un budget mensuel sur vos principales catégories (Nourriture, Transport, Internet) pour sécuriser votre épargne.";
+            }
+
+            return implode("\n", $lines);
+        }
+
+        if (Str::contains($lower, ['bilan', 'semaine', 'journée', 'journee', 'journal'])) {
+            $journals = collect($context['recent_journals']);
+            $totalMins = $journals->sum('time_spent_minutes');
+            $doneTasks = collect($context['tasks_window'])->where('status', 'done')->count();
+            $pendingTasks = collect($context['tasks_window'])->where('status', '!=', 'done')->count();
+
+            return "📝 **Bilan basé sur vos données enregistrées :**\n"
+                . "- Entrées de journal récentes : **{$journals->count()}** (" . round($totalMins / 60, 1) . "h enregistrées)\n"
+                . "- Tâches terminées (fenêtre actuelle) : **{$doneTasks}**\n"
+                . "- Tâches restantes : **{$pendingTasks}**\n\n"
+                . ($journals->isEmpty()
+                    ? "Aucune entrée de journal récente trouvée. Prenez 3 minutes ce soir dans *Mon journal* pour noter ce que vous avez accompli."
+                    : "Dernière activité notée ({$journals->first()['date']}) : « {$journals->first()['activities_done']} ».");
+        }
+
+        $goalsCount = count($context['active_goals']);
+        $skillsCount = count($context['skills']);
+        $todayTasks = collect($context['tasks_window'])->where('scheduled_date', $context['today']);
+        $pendingToday = $todayTasks->where('status', '!=', 'done')->count();
+
+        $reply = "Bonjour **{$context['user_name']}** ! Voici un point concret basé sur vos données réelles :\n"
+            . "- 💰 Solde actuel : **" . number_format($f['balance'], 0, ',', ' ') . " {$currency}**\n"
+            . "- 🎯 Objectifs actifs : **{$goalsCount}** | 🧠 Compétences suivies : **{$skillsCount}**\n"
+            . "- 📅 Tâches du jour restantes : **{$pendingToday}**\n";
+
+        if ($pendingAction) {
+            $reply .= "\n✨ Je peux appliquer l'action proposée ci-dessous si vous cliquez sur **Confirmer** (je ne modifie rien sans votre accord).";
+        } else {
+            $reply .= "\n💬 Posez-moi une question précise sur vos **finances**, votre **planning**, vos **objectifs** ou votre **bilan**. *(Astuce : ajoutez `AI_API_KEY` dans `.env` pour activer le modèle génératif complet.)*";
+        }
+
+        return $reply;
+    }
+}
