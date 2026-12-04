@@ -59,8 +59,9 @@ class AssistantService
                 }
                 $messages[] = ['role' => 'user', 'content' => $prompt];
 
-                $response = Http::timeout(config('ai.timeout', 30))
-                    ->withOptions(['verify' => $verifyOption])
+                $response = Http::connectTimeout(30)
+                    ->timeout(60)
+                    ->withOptions(['verify' => $verifyOption, 'force_ip_resolve' => 'v4'])
                     ->withToken($apiKey)
                     ->post('https://api.openai.com/v1/chat/completions', [
                         'model' => config('ai.model', 'gpt-4o-mini'),
@@ -88,8 +89,9 @@ class AssistantService
                     'parts' => [['text' => $prompt]],
                 ];
 
-                $response = Http::timeout(config('ai.timeout', 30))
-                    ->withOptions(['verify' => $verifyOption])
+                $response = Http::connectTimeout(30)
+                    ->timeout(60)
+                    ->withOptions(['verify' => $verifyOption, 'force_ip_resolve' => 'v4'])
                     ->post($url, [
                         'systemInstruction' => ['parts' => [['text' => $systemPrompt]]],
                         'contents' => $contents,
@@ -98,8 +100,15 @@ class AssistantService
                 if ($response->successful()) {
                     return $response->json('candidates.0.content.parts.0.text');
                 }
+                \Illuminate\Support\Facades\Log::warning('Gemini API non-200 response', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('AI API exception', [
+                'message' => $e->getMessage(),
+            ]);
             return null;
         }
 
