@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\UserMemory;
 use App\Services\AI\AssistantService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,9 +28,12 @@ class AssistantController extends Controller
             ? $user->conversations()->with('messages')->findOrFail($request->query('conversation_id'))
             : $user->conversations()->with('messages')->latest('updated_at')->first();
 
+        $memories = $user->memories()->latest()->get();
+
         return Inertia::render('Assistant/Index', [
             'conversations' => $conversations,
             'activeConversation' => $activeConversation,
+            'memories' => $memories,
         ]);
     }
 
@@ -111,10 +115,48 @@ class AssistantController extends Controller
                     'status' => 'todo',
                 ]);
             }
+        } elseif (($action['type'] ?? null) === 'save_memory') {
+            $p = $action['payload'];
+            $user->memories()->create([
+                'category' => $p['category'] ?? 'preference',
+                'fact' => $p['fact'],
+                'source' => 'ai_learned',
+            ]);
+        } elseif (($action['type'] ?? null) === 'add_transaction') {
+            $p = $action['payload'];
+            $user->transactions()->create([
+                'type' => $p['type'] ?? 'expense',
+                'amount' => $p['amount'],
+                'label' => $p['label'],
+                'transaction_date' => $p['transaction_date'] ?? now()->toDateString(),
+            ]);
         }
 
         $message->update(['action_confirmed' => true]);
 
         return back()->with('success', 'Action IA confirmée et appliquée à votre espace.');
+    }
+
+    public function storeMemory(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'category' => ['required', 'in:preference,habit,learning,finance_rule,goal_context'],
+            'fact' => ['required', 'string', 'max:500'],
+        ]);
+
+        $request->user()->memories()->create([
+            ...$validated,
+            'source' => 'manual',
+        ]);
+
+        return back()->with('success', 'Information ajoutée à la mémoire de votre IA.');
+    }
+
+    public function destroyMemory(Request $request, UserMemory $memory): RedirectResponse
+    {
+        abort_unless($memory->user_id === $request->user()->id, 403);
+        $memory->delete();
+
+        return back()->with('success', 'Mémoire supprimée.');
     }
 }

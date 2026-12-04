@@ -109,4 +109,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(RecurringTransaction::class);
     }
+
+    public function memories()
+    {
+        return $this->hasMany(UserMemory::class);
+    }
 }

@@ -86,6 +86,7 @@ class ContextBuilderService
             'tasks_window' => $tasks,
             'skills' => $skills,
             'recent_journals' => $recentJournals,
+            'personal_memories' => $user->memories()->latest()->limit(30)->get(['category', 'fact'])->toArray(),
         ];
     }
 }

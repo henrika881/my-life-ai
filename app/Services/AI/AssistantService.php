@@ -27,9 +27,10 @@ class AssistantService
         if (! empty($apiKey)) {
             $llmReply = $this->callExternalLlm($provider, $apiKey, $prompt, $context, $history);
             if ($llmReply !== null) {
+                [$cleanReply, $aiAction] = $this->extractTaggedAction($llmReply);
                 return [
-                    'content' => $llmReply,
-                    'pending_action' => $pendingAction,
+                    'content' => $cleanReply,
+                    'pending_action' => $pendingAction ?? $aiAction,
                 ];
             }
         }
@@ -46,7 +47,9 @@ class AssistantService
         $systemPrompt = "Tu es MY LIFE AI, l'assistant personnel intelligent de {$context['user_name']}. "
             . "Tu es amical, honnête, encourageant et rigoureux. "
             . "RÈGLE ABSOLUE : N'invente JAMAIS de chiffres, de tâches, d'offres ou d'informations absentes du contexte JSON ci-dessous. "
-            . "Si une donnée manque, dis-le clairement. Devise : {$context['currency']}.\n\n"
+            . "Si une donnée manque, dis-le clairement. Devise : {$context['currency']}. "
+            . "Tiens toujours compte de `personal_memories` (ce que tu as déjà appris sur l'utilisateur). "
+            . "Si l'utilisateur te révèle une information durable importante sur lui (préférence, habitude, niveau scolaire/langue, règle financière, objectif), tu peux proposer de la mémoriser en ajoutant tout à la fin de ta réponse : [ACTION:MEMORY|preference|texte court à retenir].\n\n"
             . "CONTEXTE RÉEL DE L'UTILISATEUR :\n" . json_encode($context, JSON_UNESCAPED_UNICODE);
 
         $verifyOption = app()->environment('local') ? false : true;
@@ -115,9 +118,78 @@ class AssistantService
         return null;
     }
 
+    private function extractTaggedAction(string $reply): array
+    {
+        if (preg_match('/\[ACTION:MEMORY\|([a-z_]+)\|([^\]]+)\]/i', $reply, $m)) {
+            $clean = trim(str_replace($m[0], '', $reply));
+            $allowed = ['preference', 'habit', 'learning', 'finance_rule', 'goal_context'];
+            $cat = in_array(strtolower($m[1]), $allowed, true) ? strtolower($m[1]) : 'preference';
+            $fact = trim($m[2]);
+
+            return [
+                $clean,
+                [
+                    'type' => 'save_memory',
+                    'label' => "Mémoriser : « {$fact} »",
+                    'payload' => ['category' => $cat, 'fact' => $fact],
+                ],
+            ];
+        }
+
+        return [$reply, null];
+    }
+
     private function detectProposedAction(string $prompt, array $context): ?array
     {
         $lower = Str::lower($prompt);
+
+        // Détection explicite d'une demande de mémorisation ("retiens que...", "souviens-toi...")
+        if (preg_match('/(?:retiens|souviens[- ]toi|note)\s+que\s+(.+)/iu', $prompt, $m)) {
+            $fact = trim($m[1], " .!");
+            return [
+                'type' => 'save_memory',
+                'label' => "Enregistrer dans votre mémoire IA : « {$fact} »",
+                'payload' => [
+                    'category' => 'preference',
+                    'fact' => mb_strimwidth($fact, 0, 480, '...'),
+                ],
+            ];
+        }
+
+        // Détection vocale/textuelle d'une dépense ou d'un revenu ("j'ai dépensé 2500 pour le transport")
+        if (preg_match('/(?:dépensé|depense|payé|paye|acheté|achete)\s+(\d[\d\s]*)\s*(?:fcfa|f)?\s*(?:pour|en|de)?\s*(.+)?/iu', $prompt, $m)) {
+            $amount = (float) preg_replace('/\s+/', '', $m[1]);
+            $label = ! empty(trim($m[2] ?? '')) ? mb_strimwidth(trim($m[2], " .!"), 0, 100, '') : 'Dépense vocale';
+            if ($amount > 0) {
+                return [
+                    'type' => 'add_transaction',
+                    'label' => "Enregistrer dépense : {$label} ({$amount} {$context['currency']})",
+                    'payload' => [
+                        'type' => 'expense',
+                        'amount' => $amount,
+                        'label' => ucfirst($label),
+                        'transaction_date' => now()->toDateString(),
+                    ],
+                ];
+            }
+        }
+
+        if (preg_match('/(?:reçu|recu|gagné|gagne|encaisse)\s+(\d[\d\s]*)\s*(?:fcfa|f)?\s*(?:pour|de)?\s*(.+)?/iu', $prompt, $m)) {
+            $amount = (float) preg_replace('/\s+/', '', $m[1]);
+            $label = ! empty(trim($m[2] ?? '')) ? mb_strimwidth(trim($m[2], " .!"), 0, 100, '') : 'Revenu';
+            if ($amount > 0) {
+                return [
+                    'type' => 'add_transaction',
+                    'label' => "Enregistrer revenu : {$label} ({$amount} {$context['currency']})",
+                    'payload' => [
+                        'type' => 'income',
+                        'amount' => $amount,
+                        'label' => ucfirst($label),
+                        'transaction_date' => now()->toDateString(),
+                    ],
+                ];
+            }
+        }
 
         if (Str::contains($lower, ['data engineer', 'ingénieur data', 'ingenieur data', 'python']) &&
             Str::contains($lower, ['objectif', 'programme', 'plan', 'étapes', 'etapes', 'devenir'])) {

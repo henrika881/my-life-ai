@@ -96,6 +96,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [AssistantController::class, 'index'])->name('index');
         Route::post('/send', [AssistantController::class, 'send'])->name('send');
         Route::post('/confirm/{message}', [AssistantController::class, 'confirmAction'])->name('confirm');
+        Route::post('/memories', [AssistantController::class, 'storeMemory'])->name('memories.store');
+        Route::delete('/memories/{memory}', [AssistantController::class, 'destroyMemory'])->name('memories.destroy');
     });
 
     // Module 8 : Opportunités
