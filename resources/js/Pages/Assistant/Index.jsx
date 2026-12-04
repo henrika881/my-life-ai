@@ -1,34 +1,55 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
-import { Bot, Send, CheckCircle2, Plus, MessageSquare, Mic, MicOff, Volume2 } from 'lucide-react';
+import { Bot, Send, CheckCircle2, Plus, MessageSquare, Mic, MicOff, Volume2, Headphones } from 'lucide-react';
 
 export default function AssistantIndex({ conversations, activeConversation }) {
     const [prompt, setPrompt] = useState('');
     const [sending, setSending] = useState(false);
     const [listening, setListening] = useState(false);
+    const [handsFree, setHandsFree] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return new URLSearchParams(window.location.search).get('voice') === '1';
+        }
+        return false;
+    });
+    const lastSpokenMessageId = useRef(null);
 
-    const handleSend = (e) => {
-        e.preventDefault();
-        if (!prompt.trim() || sending) return;
+    const speakText = (text) => {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ''));
+        utterance.lang = 'fr-FR';
+        window.speechSynthesis.speak(utterance);
+    };
+
+    const sendMessage = (text) => {
+        const clean = text.trim();
+        if (!clean || sending) return;
         setSending(true);
         router.post(
             '/assistant/send',
             {
                 conversation_id: activeConversation?.id || null,
-                message: prompt,
+                message: clean,
             },
             {
+                preserveScroll: true,
                 onFinish: () => setSending(false),
                 onSuccess: () => setPrompt(''),
             }
         );
     };
 
+    const handleSend = (e) => {
+        e.preventDefault();
+        sendMessage(prompt);
+    };
+
     const toggleVoiceInput = () => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
-            alert('La dictée vocale nécessite un navigateur compatible (Chrome / Edge).');
+            alert('La dictée vocale nécessite Chrome, Edge ou un navigateur compatible.');
             return;
         }
         if (listening) return;
@@ -41,20 +62,34 @@ export default function AssistantIndex({ conversations, activeConversation }) {
         setListening(true);
         recognition.onresult = (event) => {
             const transcript = event.results[0][0].transcript;
-            setPrompt((prev) => (prev ? `${prev} ${transcript}` : transcript));
+            if (handsFree) {
+                setPrompt(transcript);
+                sendMessage(transcript);
+            } else {
+                setPrompt((prev) => (prev ? `${prev} ${transcript}` : transcript));
+            }
         };
         recognition.onerror = () => setListening(false);
         recognition.onend = () => setListening(false);
         recognition.start();
     };
 
-    const speakText = (text) => {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ''));
-        utterance.lang = 'fr-FR';
-        window.speechSynthesis.speak(utterance);
-    };
+    // Lecture vocale automatique de la dernière réponse IA en Mode Mains Libres
+    useEffect(() => {
+        if (!handsFree || !activeConversation?.messages?.length) return;
+        const lastMsg = activeConversation.messages[activeConversation.messages.length - 1];
+        if (lastMsg.role === 'assistant' && lastMsg.id !== lastSpokenMessageId.current) {
+            lastSpokenMessageId.current = lastMsg.id;
+            speakText(lastMsg.content);
+        }
+    }, [handsFree, activeConversation]);
+
+    // Si ouvert avec ?voice=1, démarre l'écoute au chargement
+    useEffect(() => {
+        if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('voice') === '1') {
+            toggleVoiceInput();
+        }
+    }, []);
 
     const quickPrompts = [
         'Analyse mes dépenses du mois et mon solde.',
@@ -72,10 +107,23 @@ export default function AssistantIndex({ conversations, activeConversation }) {
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col">
                     <Link
                         href="/assistant"
-                        className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 mb-4"
+                        className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 mb-3"
                     >
                         <Plus className="w-3.5 h-3.5" /> Nouvelle discussion
                     </Link>
+
+                    <button
+                        type="button"
+                        onClick={() => setHandsFree((prev) => !prev)}
+                        className={`w-full py-2 px-3 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 mb-4 transition-colors ${
+                            handsFree
+                                ? 'bg-emerald-50 border-emerald-500 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                        }`}
+                    >
+                        <Headphones className="w-3.5 h-3.5" />
+                        Mode Mains Libres : {handsFree ? 'ACTIF' : 'OFF'}
+                    </button>
 
                     <div className="flex-1 overflow-y-auto space-y-1.5">
                         {conversations.map((c) => (
@@ -106,7 +154,7 @@ export default function AssistantIndex({ conversations, activeConversation }) {
                                 <div>
                                     <h3 className="font-semibold text-base">Discutez avec MY LIFE AI (Texte ou Voix)</h3>
                                     <p className="text-sm text-slate-500 mt-1">
-                                        Votre assistant consulte vos vraies données (finances, tâches, objectifs, journal) et demande toujours confirmation avant toute modification.
+                                        Activez le <strong>Mode Mains Libres</strong> : parlez au micro, votre message est envoyé et enregistré automatiquement, et l'IA vous répond à voix haute.
                                     </p>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
@@ -182,7 +230,7 @@ export default function AssistantIndex({ conversations, activeConversation }) {
                                     ? 'bg-rose-600 text-white border-rose-600 animate-pulse'
                                     : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
-                            title="Dicter au micro"
+                            title={handsFree ? 'Parler (envoi automatique)' : 'Dicter au micro'}
                         >
                             {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                         </button>
@@ -190,7 +238,7 @@ export default function AssistantIndex({ conversations, activeConversation }) {
                             type="text"
                             value={prompt}
                             onChange={(e) => setPrompt(e.target.value)}
-                            placeholder="Posez une question ou dictez au micro..."
+                            placeholder={handsFree ? 'Mode Mains Libres actif : appuyez sur le micro et parlez...' : 'Posez une question ou dictez au micro...'}
                             className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                         <button

@@ -1,0 +1,32 @@
+{
+  "name": "MY LIFE AI — Assistant Personnel",
+  "short_name": "MY LIFE AI",
+  "description": "Application personnelle intelligente de gestion de vie, finances, objectifs, planning et assistant IA vocal.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Parler à MY LIFE AI",
+      "short_name": "Parler (IA)",
+      "description": "Ouvrir directement l'Assistant IA en mode mains libres vocal",
+      "url": "/assistant?voice=1"
+    },
+    {
+      "name": "Ajouter une dépense",
+      "short_name": "Finances",
+      "url": "/finances"
+    }
+  ]
+}
