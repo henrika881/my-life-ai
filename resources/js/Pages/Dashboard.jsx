@@ -2,6 +2,15 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import AppLayout from '../Layouts/AppLayout';
 import { formatMoney } from '../utils/formatMoney';
 import {
+    ResponsiveContainer,
+    AreaChart,
+    Area,
+    XAxis,
+    YAxis,
+    Tooltip,
+    CartesianGrid,
+} from 'recharts';
+import {
     Wallet,
     TrendingUp,
     TrendingDown,
@@ -12,6 +21,7 @@ import {
     Award,
     Calendar,
     ArrowRight,
+    Flame,
 } from 'lucide-react';
 
 export default function Dashboard({
@@ -23,6 +33,8 @@ export default function Dashboard({
     recentSkills,
     todayJournal,
     aiDailyAdvice,
+    habitTrend = [],
+    journalStreak = 0,
 }) {
     const { auth } = usePage().props;
     const currency = auth?.user?.profile?.currency || 'FCFA';
@@ -265,6 +277,27 @@ export default function Dashboard({
                                 ))}
                             </div>
                         )}
+                    </div>
+
+                    {/* Habit & Productivity 7-Day Chart */}
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+                        <div className="flex items-center justify-between mb-3">
+                            <h3 className="font-semibold text-sm">Régularité (7 jours)</h3>
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-full">
+                                <Flame className="w-3.5 h-3.5" /> {journalStreak}j série
+                            </span>
+                        </div>
+                        <div className="h-44">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={habitTrend}>
+                                    <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
+                                    <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+                                    <YAxis tick={{ fontSize: 11 }} width={26} />
+                                    <Tooltip />
+                                    <Area type="monotone" dataKey="hours" name="Heures journal" stroke="#2563eb" fill="#3b82f6" fillOpacity={0.2} />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
                     </div>
                 </div>
             </div>

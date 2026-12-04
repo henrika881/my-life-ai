@@ -61,6 +61,31 @@ class DashboardController extends Controller
         // Conseil du jour basé uniquement sur les données réelles (sans inventer)
         $aiDailyAdvice = $this->buildRealDataAdvice($financeSummary, $todayTasks, $activeGoals, $todayJournal);
 
+        // Tendance d'activité sur les 7 derniers jours (heures journal + tâches terminées)
+        $habitTrend = collect(range(6, 0))->map(function ($daysAgo) use ($user) {
+            $d = Carbon::today()->subDays($daysAgo);
+            $dateStr = $d->toDateString();
+            $minutes = (int) $user->journals()->whereDate('entry_date', $dateStr)->value('time_spent_minutes');
+            $doneCount = $user->tasks()->whereDate('scheduled_date', $dateStr)->where('status', 'done')->count();
+
+            return [
+                'day' => $d->locale('fr')->isoFormat('ddd'),
+                'hours' => round($minutes / 60, 1),
+                'tasks_done' => $doneCount,
+            ];
+        })->values();
+
+        // Série de jours consécutifs de journal (streak)
+        $journalStreak = 0;
+        for ($i = 0; $i < 30; $i++) {
+            $checkDate = Carbon::today()->subDays($i)->toDateString();
+            if ($user->journals()->whereDate('entry_date', $checkDate)->exists()) {
+                $journalStreak++;
+            } else {
+                break;
+            }
+        }
+
         return Inertia::render('Dashboard', [
             'today' => Carbon::now()->locale('fr')->isoFormat('dddd D MMMM YYYY'),
             'financeSummary' => $financeSummary,
@@ -71,6 +96,8 @@ class DashboardController extends Controller
             'todayJournal' => $todayJournal,
             'recentNotifications' => $recentNotifications,
             'aiDailyAdvice' => $aiDailyAdvice,
+            'habitTrend' => $habitTrend,
+            'journalStreak' => $journalStreak,
         ]);
     }
 

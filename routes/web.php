@@ -48,6 +48,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/debts/{debt}/repay', [FinanceController::class, 'repayDebt'])->name('debts.repay');
         Route::post('/savings', [FinanceController::class, 'storeSavings'])->name('savings.store');
         Route::post('/savings/{savingsGoal}/add', [FinanceController::class, 'addSavingsAmount'])->name('savings.add');
+        Route::post('/recurring', [FinanceController::class, 'storeRecurring'])->name('recurring.store');
+        Route::patch('/recurring/{recurringTransaction}/toggle', [FinanceController::class, 'toggleRecurring'])->name('recurring.toggle');
+        Route::delete('/recurring/{recurringTransaction}', [FinanceController::class, 'destroyRecurring'])->name('recurring.destroy');
+        Route::post('/recurring/process', [FinanceController::class, 'processRecurringDue'])->name('recurring.process');
         Route::get('/export-csv', [FinanceController::class, 'exportCsv'])->name('exportCsv');
     });
 

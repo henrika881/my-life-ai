@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('mylife:scan-alerts')->dailyAt('07:30');
+Schedule::command('mylife:process-recurring')->dailyAt('00:05');

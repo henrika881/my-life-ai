@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { Plus, Trash2, Pencil, CheckCircle, AlertTriangle, Wallet, PiggyBank, CreditCard, Download, Printer } from 'lucide-react';
 
-export default function FinancesIndex({ summary, transactions, categories, needs, debts, savingsGoals }) {
+export default function FinancesIndex({ summary, transactions, categories, needs, debts, savingsGoals, recurringTransactions = [] }) {
     const { auth } = usePage().props;
     const currency = auth?.user?.profile?.currency || 'FCFA';
     const [tab, setTab] = useState('transactions');
@@ -57,6 +57,20 @@ export default function FinancesIndex({ summary, transactions, categories, needs
         current_amount: '0',
         target_date: '',
     });
+
+    const recurringForm = useForm({
+        type: 'expense',
+        category_id: '',
+        amount: '',
+        label: '',
+        frequency: 'monthly',
+        next_run_date: new Date().toISOString().slice(0, 10),
+    });
+
+    const submitRecurring = (e) => {
+        e.preventDefault();
+        recurringForm.post('/finances/recurring', { onSuccess: () => recurringForm.reset('amount', 'label') });
+    };
 
     const submitTx = (e) => {
         e.preventDefault();
@@ -140,6 +154,7 @@ export default function FinancesIndex({ summary, transactions, categories, needs
                         { id: 'budgets', label: 'Budgets' },
                         { id: 'needs', label: 'Besoins' },
                         { id: 'debts', label: 'Dettes & Épargne' },
+                        { id: 'recurring', label: 'Récurrences' },
                         { id: 'stats', label: 'Statistiques' },
                     ].map((t) => (
                         <button
@@ -570,6 +585,110 @@ export default function FinancesIndex({ summary, transactions, categories, needs
                                 );
                             })}
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* TAB 4B : RÉCURRENCES */}
+            {tab === 'recurring' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <form onSubmit={submitRecurring} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
+                        <h3 className="font-semibold text-sm">Opération récurrente ({currency})</h3>
+                        <div className="grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                onClick={() => recurringForm.setData({ ...recurringForm.data, type: 'expense', category_id: '' })}
+                                className={`py-2 rounded-lg text-xs font-semibold border ${recurringForm.data.type === 'expense' ? 'bg-rose-50 border-rose-500 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' : 'border-slate-200 dark:border-slate-700'}`}
+                            >
+                                Dépense fixe
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => recurringForm.setData({ ...recurringForm.data, type: 'income', category_id: '' })}
+                                className={`py-2 rounded-lg text-xs font-semibold border ${recurringForm.data.type === 'income' ? 'bg-emerald-50 border-emerald-500 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700'}`}
+                            >
+                                Revenu fixe
+                            </button>
+                        </div>
+                        <input
+                            type="text"
+                            required
+                            placeholder="Ex: Loyer, Internet, Salaire..."
+                            value={recurringForm.data.label}
+                            onChange={(e) => recurringForm.setData('label', e.target.value)}
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                        />
+                        <input
+                            type="number"
+                            min="1"
+                            required
+                            placeholder={`Montant (${currency})`}
+                            value={recurringForm.data.amount}
+                            onChange={(e) => recurringForm.setData('amount', e.target.value)}
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                            <select
+                                value={recurringForm.data.frequency}
+                                onChange={(e) => recurringForm.setData('frequency', e.target.value)}
+                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            >
+                                <option value="monthly">Mensuelle</option>
+                                <option value="weekly">Hebdomadaire</option>
+                            </select>
+                            <input
+                                type="date"
+                                required
+                                value={recurringForm.data.next_run_date}
+                                onChange={(e) => recurringForm.setData('next_run_date', e.target.value)}
+                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            />
+                        </div>
+                        <button type="submit" className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">
+                            Programmer
+                        </button>
+                    </form>
+
+                    <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <h3 className="font-semibold text-sm">Opérations programmées</h3>
+                            <button
+                                type="button"
+                                onClick={() => router.post('/finances/recurring/process')}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
+                            >
+                                Générer les opérations dues
+                            </button>
+                        </div>
+                        {recurringTransactions.length === 0 ? (
+                            <p className="text-sm text-slate-500 py-6 text-center">Aucune opération récurrente programmée.</p>
+                        ) : (
+                            <div className="space-y-2.5">
+                                {recurringTransactions.map((r) => (
+                                    <div key={r.id} className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm">
+                                        <div>
+                                            <p className="font-medium">
+                                                {r.label} · <span className={r.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}>{formatMoney(r.amount, currency)}</span>
+                                            </p>
+                                            <p className="text-xs text-slate-500">
+                                                {r.frequency === 'monthly' ? 'Mensuelle' : 'Hebdomadaire'} · Prochaine exécution : {r.next_run_date}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                onClick={() => router.patch(`/finances/recurring/${r.id}/toggle`)}
+                                                className={`px-2.5 py-1 rounded-lg text-xs font-medium ${r.is_active ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}`}
+                                            >
+                                                {r.is_active ? 'Actif' : 'En pause'}
+                                            </button>
+                                            <button onClick={() => router.delete(`/finances/recurring/${r.id}`)} className="text-slate-400 hover:text-rose-600 p-1">
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

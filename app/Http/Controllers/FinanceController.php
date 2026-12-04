@@ -6,9 +6,11 @@ use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Debt;
 use App\Models\Need;
+use App\Models\RecurringTransaction;
 use App\Models\SavingsGoal;
 use App\Models\Transaction;
 use App\Services\Finance\FinanceAnalyticsService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,6 +46,7 @@ class FinanceController extends Controller
         $needs = $user->needs()->latest()->get();
         $debts = $user->debts()->latest()->get();
         $savingsGoals = $user->savingsGoals()->latest()->get();
+        $recurringTransactions = $user->recurringTransactions()->with('category')->latest()->get();
 
         return Inertia::render('Finances/Index', [
             'summary' => $summary,
@@ -52,6 +55,7 @@ class FinanceController extends Controller
             'needs' => $needs,
             'debts' => $debts,
             'savingsGoals' => $savingsGoals,
+            'recurringTransactions' => $recurringTransactions,
         ]);
     }
 
@@ -256,5 +260,70 @@ class FinanceController extends Controller
             }
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function storeRecurring(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'type' => ['required', 'in:income,expense'],
+            'amount' => ['required', 'numeric', 'min:1'],
+            'label' => ['required', 'string', 'max:255'],
+            'frequency' => ['required', 'in:weekly,monthly'],
+            'next_run_date' => ['required', 'date'],
+        ]);
+
+        $request->user()->recurringTransactions()->create($validated);
+
+        return back()->with('success', 'Opération récurrente programmée.');
+    }
+
+    public function toggleRecurring(Request $request, RecurringTransaction $recurringTransaction): RedirectResponse
+    {
+        abort_unless($recurringTransaction->user_id === $request->user()->id, 403);
+        $recurringTransaction->update(['is_active' => ! $recurringTransaction->is_active]);
+
+        return back()->with('success', 'Statut de récurrence mis à jour.');
+    }
+
+    public function destroyRecurring(Request $request, RecurringTransaction $recurringTransaction): RedirectResponse
+    {
+        abort_unless($recurringTransaction->user_id === $request->user()->id, 403);
+        $recurringTransaction->delete();
+
+        return back()->with('success', 'Opération récurrente supprimée.');
+    }
+
+    public function processRecurringDue(Request $request): RedirectResponse
+    {
+        $today = Carbon::today()->toDateString();
+        $count = 0;
+
+        $items = $request->user()->recurringTransactions()
+            ->where('is_active', true)
+            ->whereDate('next_run_date', '<=', $today)
+            ->get();
+
+        foreach ($items as $item) {
+            $runDate = Carbon::parse($item->next_run_date);
+            while ($runDate->toDateString() <= $today) {
+                $request->user()->transactions()->create([
+                    'category_id' => $item->category_id,
+                    'type' => $item->type,
+                    'amount' => $item->amount,
+                    'label' => $item->label . ' (Récurrent)',
+                    'transaction_date' => $runDate->toDateString(),
+                ]);
+                $runDate = $item->frequency === 'weekly'
+                    ? $runDate->addWeek()
+                    : $runDate->addMonthNoOverflow();
+                $count++;
+            }
+            $item->update(['next_run_date' => $runDate->toDateString()]);
+        }
+
+        return back()->with('success', $count > 0
+            ? "{$count} opération(s) récurrente(s) générée(s)."
+            : 'Aucune opération récurrente due aujourd\'hui.');
     }
 }

@@ -104,4 +104,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(AppNotification::class);
     }
+
+    public function recurringTransactions()
+    {
+        return $this->hasMany(RecurringTransaction::class);
+    }
 }
