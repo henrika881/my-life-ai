@@ -130,6 +130,29 @@ class AssistantController extends Controller
                 'label' => $p['label'],
                 'transaction_date' => $p['transaction_date'] ?? now()->toDateString(),
             ]);
+        } elseif (($action['type'] ?? null) === 'add_task') {
+            $p = $action['payload'];
+            $user->tasks()->create([
+                'title' => $p['title'],
+                'type' => $p['type'] ?? 'task',
+                'priority' => $p['priority'] ?? 'medium',
+                'scheduled_date' => $p['scheduled_date'] ?? now()->toDateString(),
+                'status' => 'todo',
+            ]);
+        } elseif (($action['type'] ?? null) === 'add_journal') {
+            $p = $action['payload'];
+            $date = $p['entry_date'] ?? now()->toDateString();
+            $existing = $user->journalEntries()->whereDate('entry_date', $date)->first();
+            if ($existing) {
+                $existing->update([
+                    'activities_done' => trim(($existing->activities_done ? $existing->activities_done . "\n" : '') . $p['activities_done']),
+                ]);
+            } else {
+                $user->journalEntries()->create([
+                    'entry_date' => $date,
+                    'activities_done' => $p['activities_done'],
+                ]);
+            }
         }
 
         $message->update(['action_confirmed' => true]);

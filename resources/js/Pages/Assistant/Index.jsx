@@ -105,9 +105,9 @@ export default function AssistantIndex({ conversations, activeConversation, memo
     }, []);
 
     const quickPrompts = [
+        'Fais-moi mon briefing proactif du matin : tâches du jour, alertes finances/objectifs et opportunités nationales ou internationales qui correspondent à mon profil.',
         'Analyse mes dépenses du mois et mon solde.',
         'Fais-moi le bilan de cette semaine.',
-        'Je veux devenir Data Engineer. Construis-moi un programme adapté.',
         'Aide-moi à organiser ma journée de demain.',
     ];
 
@@ -124,6 +124,16 @@ export default function AssistantIndex({ conversations, activeConversation, memo
                     >
                         <Plus className="w-3.5 h-3.5" /> Nouvelle discussion
                     </Link>
+
+                    <button
+                        type="button"
+                        onClick={() => sendMessage('Fais-moi mon briefing proactif du matin : tâches du jour, alertes finances/objectifs et opportunités nationales ou internationales qui correspondent à mon profil.')}
+                        disabled={sending}
+                        className="w-full py-2 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-300 text-xs font-medium flex items-center justify-center gap-1.5 mb-2 transition-colors disabled:opacity-50"
+                    >
+                        <Bot className="w-3.5 h-3.5" />
+                        Briefing Proactif du Matin
+                    </button>
 
                     <button
                         type="button"

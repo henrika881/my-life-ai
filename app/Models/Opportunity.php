@@ -11,18 +11,24 @@ class Opportunity extends Model
         'title',
         'organization',
         'category',
+        'scope',
+        'location_label',
         'description',
         'eligibility',
         'deadline',
         'source_url',
+        'contact_email',
         'status',
         'ai_match_score',
         'ai_analysis',
+        'generated_cover_letter',
+        'applied_at',
     ];
 
     protected $casts = [
         'deadline' => 'date:Y-m-d',
         'ai_match_score' => 'integer',
+        'applied_at' => 'datetime',
     ];
 
     public function user()

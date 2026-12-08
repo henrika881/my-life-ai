@@ -67,11 +67,40 @@ class ContextBuilderService
                 'difficulties' => $j->difficulties,
             ]);
 
+        $opportunities = $user->opportunities()
+            ->whereIn('status', ['to_review', 'interesting'])
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(fn ($o) => [
+                'id' => $o->id,
+                'title' => $o->title,
+                'organization' => $o->organization,
+                'category' => $o->category,
+                'scope' => $o->scope,
+                'location_label' => $o->location_label,
+                'deadline' => optional($o->deadline)->format('Y-m-d'),
+                'ai_match_score' => $o->ai_match_score,
+            ]);
+
+        $projects = $user->projects()
+            ->with('skills:id,name')
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(fn ($p) => [
+                'title' => $p->title,
+                'status' => $p->status,
+                'skills' => $p->skills->pluck('name')->values(),
+            ]);
+
         return [
             'user_name' => $user->name,
             'today' => $today,
             'currency' => $profile?->currency ?? 'FCFA',
             'profession_goal' => $profile?->profession_goal,
+            'study_level' => $profile?->study_level,
+            'location' => $profile?->location,
             'daily_availability_hours' => $profile?->daily_availability_hours ?? 4,
             'finance' => [
                 'balance' => $finance['balance'],
@@ -85,6 +114,8 @@ class ContextBuilderService
             'active_goals' => $goals,
             'tasks_window' => $tasks,
             'skills' => $skills,
+            'projects' => $projects,
+            'open_opportunities' => $opportunities,
             'recent_journals' => $recentJournals,
             'personal_memories' => $user->memories()->latest()->limit(30)->get(['category', 'fact'])->toArray(),
         ];

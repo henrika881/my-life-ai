@@ -62,6 +62,27 @@ class ScanDailyAlerts extends Command
                     ]);
                     $totalCreated++;
                 }
+
+                // 4. Opportunités nationales & internationales pertinentes non encore postulées
+                $matchingOpps = $user->opportunities()
+                    ->whereIn('status', ['to_review', 'interesting'])
+                    ->where('ai_match_score', '>=', 55)
+                    ->where(function ($q) use ($today) {
+                        $q->whereNull('deadline')->orWhereDate('deadline', '>=', $today);
+                    })
+                    ->get();
+
+                if ($matchingOpps->isNotEmpty()) {
+                    $natCount = $matchingOpps->where('scope', 'national')->count();
+                    $intCount = $matchingOpps->where('scope', 'international')->count();
+                    $user->appNotifications()->create([
+                        'type' => 'opportunity',
+                        'title' => "Opportunités compatibles détectées ({$matchingOpps->count()})",
+                        'body' => "Vous avez {$natCount} offre(s) nationale(s) et {$intCount} offre(s) internationale(s) correspondant à votre profil. Vous pouvez préparer et envoyer votre candidature en 1 clic.",
+                        'action_url' => '/opportunities',
+                    ]);
+                    $totalCreated++;
+                }
             }
         });
 

@@ -44,11 +44,12 @@ class AssistantService
 
     private function callExternalLlm(string $provider, string $apiKey, string $prompt, array $context, array $history): ?string
     {
-        $systemPrompt = "Tu es MY LIFE AI, l'assistant personnel intelligent de {$context['user_name']}. "
-            . "Tu es amical, honnête, encourageant et rigoureux. "
+        $systemPrompt = "Tu es MY LIFE AI, l'assistant personnel humain, proactif et bienveillant de {$context['user_name']}. "
+            . "Tu parles comme un véritable assistant humain : chaleureux, clair, concret et orienté action. "
             . "RÈGLE ABSOLUE : N'invente JAMAIS de chiffres, de tâches, d'offres ou d'informations absentes du contexte JSON ci-dessous. "
             . "Si une donnée manque, dis-le clairement. Devise : {$context['currency']}. "
-            . "Tiens toujours compte de `personal_memories` (ce que tu as déjà appris sur l'utilisateur). "
+            . "Tiens toujours compte de `personal_memories`, `skills`, `study_level`, `location` et `projects` pour personnaliser tes réponses. "
+            . "PROACTIVITÉ OPPORTUNITÉS : Regarde toujours `open_opportunities` dans le contexte JSON. Si des offres nationales ou internationales correspondent au profil (ou ont un `ai_match_score` >= 55 ou une date limite proche), signale-le proactivement à l'utilisateur, mentionne leur portée (national/international) et propose-lui d'aller dans Opportunités pour générer sa lettre de motivation IA et postuler en un clic (sans jamais prétendre avoir postulé sans son clic de confirmation). "
             . "Si l'utilisateur te révèle une information durable importante sur lui (préférence, habitude, niveau scolaire/langue, règle financière, objectif), tu peux proposer de la mémoriser en ajoutant tout à la fin de ta réponse : [ACTION:MEMORY|preference|texte court à retenir].\n\n"
             . "CONTEXTE RÉEL DE L'UTILISATEUR :\n" . json_encode($context, JSON_UNESCAPED_UNICODE);
 
@@ -255,6 +256,38 @@ class AssistantService
             ];
         }
 
+        // Détection vocale/textuelle d'une tâche simple ("ajoute une tâche ...", "rappelle-moi de ...")
+        if (preg_match('/^(?:ajoute|ajouter|crée|creer|planifie|planifier|rappelle[- ]moi)\s+(?:une\s+tâche\s+|une\s+tache\s+|de\s+|d\')?(.+)/iu', trim($prompt), $m)) {
+            $title = mb_strimwidth(trim($m[1], " .!"), 0, 140, '');
+            if ($title !== '') {
+                return [
+                    'type' => 'add_task',
+                    'label' => "Ajouter la tâche : « {$title} »",
+                    'payload' => [
+                        'title' => ucfirst($title),
+                        'type' => 'task',
+                        'priority' => Str::contains($lower, ['urgent', 'important', 'prioritaire']) ? 'high' : 'medium',
+                        'scheduled_date' => Str::contains($lower, ['demain']) ? now()->addDay()->toDateString() : now()->toDateString(),
+                    ],
+                ];
+            }
+        }
+
+        // Détection d'une entrée de journal ("note dans mon journal ...", "journal : ...")
+        if (preg_match('/^(?:note\s+dans\s+mon\s+journal|journal\s*:|bilan\s+du\s+jour\s*:)\s*(.+)/iu', trim($prompt), $m)) {
+            $content = mb_strimwidth(trim($m[1], " .!"), 0, 800, '');
+            if ($content !== '') {
+                return [
+                    'type' => 'add_journal',
+                    'label' => "Enregistrer dans votre journal du jour",
+                    'payload' => [
+                        'entry_date' => now()->toDateString(),
+                        'activities_done' => $content,
+                    ],
+                ];
+            }
+        }
+
         return null;
     }
 
@@ -308,16 +341,25 @@ class AssistantService
         $skillsCount = count($context['skills']);
         $todayTasks = collect($context['tasks_window'])->where('scheduled_date', $context['today']);
         $pendingToday = $todayTasks->where('status', '!=', 'done')->count();
+        $openOpps = collect($context['open_opportunities'] ?? []);
 
-        $reply = "Bonjour **{$context['user_name']}** ! Voici un point concret basé sur vos données réelles :\n"
+        $reply = "Bonjour **{$context['user_name']}** ! Voici votre point proactif basé sur vos données réelles :\n"
             . "- 💰 Solde actuel : **" . number_format($f['balance'], 0, ',', ' ') . " {$currency}**\n"
             . "- 🎯 Objectifs actifs : **{$goalsCount}** | 🧠 Compétences suivies : **{$skillsCount}**\n"
             . "- 📅 Tâches du jour restantes : **{$pendingToday}**\n";
 
+        if ($openOpps->isNotEmpty()) {
+            $topOpp = $openOpps->first();
+            $scopeText = ($topOpp['scope'] ?? 'national') === 'international' ? 'International' : 'National';
+            $reply .= "- 🌍 Opportunité {$scopeText} à surveiller : **{$topOpp['title']}**"
+                . (! empty($topOpp['ai_match_score']) ? " ({$topOpp['ai_match_score']}% de correspondance)" : '')
+                . " — Rendez-vous dans *Opportunités* pour rédiger votre candidature IA et postuler.\n";
+        }
+
         if ($pendingAction) {
             $reply .= "\n✨ Je peux appliquer l'action proposée ci-dessous si vous cliquez sur **Confirmer** (je ne modifie rien sans votre accord).";
         } else {
-            $reply .= "\n💬 Posez-moi une question précise sur vos **finances**, votre **planning**, vos **objectifs** ou votre **bilan**. *(Astuce : ajoutez `AI_API_KEY` dans `.env` pour activer le modèle génératif complet.)*";
+            $reply .= "\n💬 Demandez-moi votre **briefing du matin**, vos **opportunités nationales/internationales**, vos **finances** ou dites *« Ajoute une tâche ... »*. *(Astuce : configurez `AI_API_KEY` dans `.env` pour activer Gemini complet.)*";
         }
 
         return $reply;

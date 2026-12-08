@@ -95,6 +95,34 @@ class NotificationController extends Controller
             $created++;
         }
 
+        // Proactive scan for matching national & international opportunities
+        $matchingOpps = \App\Models\Opportunity::where('user_id', $user->id)
+            ->whereIn('status', ['saved', 'interested'])
+            ->where('ai_match_score', '>=', 55)
+            ->get();
+
+        foreach ($matchingOpps as $opp) {
+            $exists = AppNotification::where('user_id', $user->id)
+                ->where('type', 'opportunity')
+                ->where('title', 'like', "%{$opp->title}%")
+                ->where('created_at', '>=', now()->subDays(3))
+                ->exists();
+            if ($exists) {
+                continue;
+            }
+            $scopeLabel = ($opp->scope ?? 'national') === 'international' ? 'International' : 'National';
+            AppNotification::create([
+                'user_id' => $user->id,
+                'type' => 'opportunity',
+                'title' => "Opportunité {$scopeLabel} ({$opp->ai_match_score}%) : {$opp->title}",
+                'body' => ($opp->organization ? "{$opp->organization} — " : '')
+                    . ($opp->location_label ? "{$opp->location_label}. " : '')
+                    . "Votre profil correspond. Ouvrez l'offre pour rédiger votre candidature IA et postuler.",
+                'action_url' => '/opportunities',
+            ]);
+            $created++;
+        }
+
         return back()->with('success', $created > 0
             ? "{$created} alerte(s) générée(s) à partir de vos données."
             : 'Aucune nouvelle alerte à signaler.');

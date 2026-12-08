@@ -58,8 +58,15 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $matchingOpportunities = $user->opportunities()
+            ->whereIn('status', ['to_review', 'interesting'])
+            ->where('ai_match_score', '>=', 55)
+            ->orderByDesc('ai_match_score')
+            ->limit(3)
+            ->get();
+
         // Conseil du jour basé uniquement sur les données réelles (sans inventer)
-        $aiDailyAdvice = $this->buildRealDataAdvice($financeSummary, $todayTasks, $activeGoals, $todayJournal);
+        $aiDailyAdvice = $this->buildRealDataAdvice($financeSummary, $todayTasks, $activeGoals, $todayJournal, $matchingOpportunities);
 
         // Tendance d'activité sur les 7 derniers jours (heures journal + tâches terminées)
         $habitTrend = collect(range(6, 0))->map(function ($daysAgo) use ($user) {
@@ -101,9 +108,17 @@ class DashboardController extends Controller
         ]);
     }
 
-    private function buildRealDataAdvice(array $finance, $todayTasks, $activeGoals, $todayJournal): array
+    private function buildRealDataAdvice(array $finance, $todayTasks, $activeGoals, $todayJournal, $matchingOpportunities = null): array
     {
         $tips = [];
+
+        if ($matchingOpportunities && $matchingOpportunities->isNotEmpty()) {
+            $bestOpp = $matchingOpportunities->first();
+            $scopeLabel = ($bestOpp->scope ?? 'national') === 'international' ? 'internationale' : 'nationale';
+            $tips[] = "Opportunité {$scopeLabel} détectée ({$bestOpp->ai_match_score}%) : « {$bestOpp->title} »"
+                . ($bestOpp->location_label ? " ({$bestOpp->location_label})" : '')
+                . " — Ouvrez Opportunités pour rédiger votre candidature IA et postuler.";
+        }
 
         $exceededBudgets = collect($finance['budgets'])->where('is_exceeded', true);
         if ($exceededBudgets->isNotEmpty()) {
