@@ -18,6 +18,7 @@ import {
     Moon,
     Sparkles,
     Send,
+    Download,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -40,6 +41,30 @@ export default function AppLayout({ title, children }) {
     const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
     const [quickPrompt, setQuickPrompt] = useState('');
     const [darkMode, setDarkMode] = useState(Boolean(auth?.user?.profile?.dark_mode));
+    const [installPrompt, setInstallPrompt] = useState(null);
+    const [isStandalone, setIsStandalone] = useState(false);
+
+    useEffect(() => {
+        const standalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+        setIsStandalone(Boolean(standalone));
+
+        const handler = (e) => {
+            e.preventDefault();
+            setInstallPrompt(e);
+        };
+        window.addEventListener('beforeinstallprompt', handler);
+        return () => window.removeEventListener('beforeinstallprompt', handler);
+    }, []);
+
+    const handleInstallPwa = async () => {
+        if (installPrompt) {
+            installPrompt.prompt();
+            await installPrompt.userChoice;
+            setInstallPrompt(null);
+        } else {
+            alert("Pour installer MY LIFE AI sur votre téléphone :\n• Android (Chrome/Edge) : menu ⋮ → « Installer l'application ».\n• iPhone (Safari) : bouton Partager → « Sur l'écran d'accueil ».");
+        }
+    };
 
     useEffect(() => {
         document.documentElement.classList.toggle('dark', darkMode);
@@ -125,6 +150,16 @@ export default function AppLayout({ title, children }) {
                 </nav>
 
                 <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                    {!isStandalone && (
+                        <button
+                            type="button"
+                            onClick={handleInstallPwa}
+                            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 dark:text-blue-300 text-xs font-medium transition-colors"
+                        >
+                            <Download className="w-3.5 h-3.5" />
+                            Installer l&apos;app (PWA)
+                        </button>
+                    )}
                     <div className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60">
                         <p className="text-xs font-semibold truncate">{auth?.user?.name}</p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{auth?.user?.email}</p>

@@ -11,8 +11,9 @@
 
         <title inertia>{{ config('app.name', 'MY LIFE AI') }}</title>
 
+        <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
         <link rel="icon" type="image/svg+xml" href="/icon.svg">
-        <link rel="apple-touch-icon" href="/icon.svg">
+        <link rel="apple-touch-icon" href="/icon-192.png">
         <link rel="manifest" href="/manifest.webmanifest">
 
         <!-- Fonts -->
