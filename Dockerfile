@@ -13,7 +13,8 @@ WORKDIR /app
 COPY . .
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
-    && npm ci \
+    && rm -f package-lock.json \
+    && npm install --no-audit --no-fund \
     && npm run build \
     && rm -rf node_modules \
     && mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache bootstrap/cache database \
