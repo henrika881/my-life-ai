@@ -8,6 +8,15 @@ export default function OpportunitiesIndex({ opportunities }) {
     const [drafts, setDrafts] = useState({});
     const [generatingId, setGeneratingId] = useState(null);
     const [applyingId, setApplyingId] = useState(null);
+    const [importing, setImporting] = useState(false);
+
+    const importPublicOffers = () => {
+        setImporting(true);
+        router.post('/opportunities/import-public', {}, {
+            preserveScroll: true,
+            onFinish: () => setImporting(false),
+        });
+    };
 
     const form = useForm({
         title: '',
@@ -145,29 +154,40 @@ export default function OpportunitiesIndex({ opportunities }) {
 
                 <div className="lg:col-span-2 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3">
-                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                            Filtrer par portée ({filteredOpportunities.length}) :
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                            {[
-                                { id: 'all', label: 'Toutes' },
-                                { id: 'national', label: 'National' },
-                                { id: 'international', label: 'International' },
-                            ].map((tab) => (
-                                <button
-                                    key={tab.id}
-                                    type="button"
-                                    onClick={() => setScopeFilter(tab.id)}
-                                    className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                                        scopeFilter === tab.id
-                                            ? 'bg-blue-600 text-white'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                    }`}
-                                >
-                                    {tab.label}
-                                </button>
-                            ))}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                                Portée ({filteredOpportunities.length}) :
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                                {[
+                                    { id: 'all', label: 'Toutes' },
+                                    { id: 'national', label: 'National' },
+                                    { id: 'international', label: 'International' },
+                                ].map((tab) => (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setScopeFilter(tab.id)}
+                                        className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+                                            scopeFilter === tab.id
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
+                        <button
+                            type="button"
+                            disabled={importing}
+                            onClick={importPublicOffers}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium disabled:opacity-50"
+                        >
+                            <Globe2 className="w-3.5 h-3.5" />
+                            {importing ? 'Recherche en cours...' : 'Importer offres publiques'}
+                        </button>
                     </div>
 
                     {filteredOpportunities.length === 0 ? (

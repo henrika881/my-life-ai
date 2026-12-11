@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Opportunity;
 use App\Services\AI\AssistantService;
+use App\Services\OpportunityFeedService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -78,6 +79,15 @@ class OpportunityController extends Controller
         }
 
         return back()->with('success', 'Opportunité enregistrée et analysée.');
+    }
+
+    public function importPublic(Request $request, OpportunityFeedService $feedService): RedirectResponse
+    {
+        $created = $feedService->importForUser($request->user(), 5);
+
+        return back()->with('success', $created > 0
+            ? "{$created} nouvelle(s) offre(s) publique(s) importée(s) et analysée(s) selon votre profil !"
+            : "Aucune nouvelle offre publique trouvée pour le moment (ou flux momentanément indisponible).");
     }
 
     public function generateApplication(Request $request, Opportunity $opportunity): RedirectResponse

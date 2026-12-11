@@ -104,6 +104,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('opportunities')->name('opportunities.')->group(function () {
         Route::get('/', [OpportunityController::class, 'index'])->name('index');
         Route::post('/', [OpportunityController::class, 'store'])->name('store');
+        Route::post('/import-public', [OpportunityController::class, 'importPublic'])->name('importPublic');
         Route::post('/{opportunity}/generate-application', [OpportunityController::class, 'generateApplication'])->name('generateApplication');
         Route::post('/{opportunity}/apply', [OpportunityController::class, 'apply'])->name('apply');
         Route::patch('/{opportunity}/status', [OpportunityController::class, 'updateStatus'])->name('status');
