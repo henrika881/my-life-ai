@@ -61,14 +61,14 @@ export default function GoalsIndex({ goals }) {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Create Goal */}
                 <form onSubmit={submit} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
-                    <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-sm flex items-center gap-2"><Target className="w-4 h-4 text-blue-600" /> Nouvel objectif</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-semibold text-sm flex items-center gap-2"><Target className="w-4 h-4 text-blue-600 shrink-0" /> Nouvel objectif</h3>
                         <button
                             type="button"
                             onClick={() => router.post('/assistant/send', { message: 'Je veux devenir Data Engineer. Construis-moi un programme adapté avec des étapes.' })}
-                            className="text-[11px] text-blue-600 hover:underline flex items-center gap-1"
+                            className="text-xs text-blue-600 hover:underline flex items-center gap-1"
                         >
-                            <Sparkles className="w-3 h-3" /> Générer via l'IA
+                            <Sparkles className="w-3.5 h-3.5" /> Générer via l&apos;IA
                         </button>
                     </div>
 
@@ -78,7 +78,7 @@ export default function GoalsIndex({ goals }) {
                         placeholder="Ex: Devenir Data Engineer"
                         value={form.data.title}
                         onChange={(e) => form.setData('title', e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                        className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                     />
 
                     <textarea
@@ -86,14 +86,14 @@ export default function GoalsIndex({ goals }) {
                         placeholder="Description / motivation..."
                         value={form.data.description}
                         onChange={(e) => form.setData('description', e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                        className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                     />
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <select
                             value={form.data.category}
                             onChange={(e) => form.setData('category', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         >
                             <option value="professional">Professionnel</option>
                             <option value="academic">Académique</option>
@@ -104,7 +104,7 @@ export default function GoalsIndex({ goals }) {
                         <select
                             value={form.data.horizon}
                             onChange={(e) => form.setData('horizon', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         >
                             <option value="short">Court terme</option>
                             <option value="medium">Moyen terme</option>
@@ -112,11 +112,11 @@ export default function GoalsIndex({ goals }) {
                         </select>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <select
                             value={form.data.priority}
                             onChange={(e) => form.setData('priority', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         >
                             <option value="high">Priorité Haute</option>
                             <option value="medium">Priorité Moyenne</option>

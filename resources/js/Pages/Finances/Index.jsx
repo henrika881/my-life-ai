@@ -627,11 +627,11 @@ export default function FinancesIndex({ summary, transactions, categories, needs
                             onChange={(e) => recurringForm.setData('amount', e.target.value)}
                             className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         />
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <select
                                 value={recurringForm.data.frequency}
                                 onChange={(e) => recurringForm.setData('frequency', e.target.value)}
-                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                                className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                             >
                                 <option value="monthly">Mensuelle</option>
                                 <option value="weekly">Hebdomadaire</option>
@@ -641,7 +641,7 @@ export default function FinancesIndex({ summary, transactions, categories, needs
                                 required
                                 value={recurringForm.data.next_run_date}
                                 onChange={(e) => recurringForm.setData('next_run_date', e.target.value)}
-                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                                className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                             />
                         </div>
                         <button type="submit" className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">

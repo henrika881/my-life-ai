@@ -89,11 +89,11 @@ export default function OpportunitiesIndex({ opportunities }) {
                         onChange={(e) => form.setData('organization', e.target.value)}
                         className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                     />
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <select
                             value={form.data.category}
                             onChange={(e) => form.setData('category', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         >
                             <option value="internship">Stage</option>
                             <option value="training">Formation</option>
@@ -105,25 +105,25 @@ export default function OpportunitiesIndex({ opportunities }) {
                         <select
                             value={form.data.scope}
                             onChange={(e) => form.setData('scope', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         >
                             <option value="national">National</option>
                             <option value="international">International</option>
                         </select>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                             type="text"
                             placeholder="Pays / Ville / Remote"
                             value={form.data.location_label}
                             onChange={(e) => form.setData('location_label', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         />
                         <input
                             type="date"
                             value={form.data.deadline}
                             onChange={(e) => form.setData('deadline', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         />
                     </div>
                     <input

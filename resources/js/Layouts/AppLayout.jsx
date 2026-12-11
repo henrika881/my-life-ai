@@ -100,7 +100,7 @@ export default function AppLayout({ title, children }) {
     };
 
     return (
-        <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <div className="min-h-screen flex overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
             {/* Mobile overlay */}
             {sidebarOpen && (
                 <div

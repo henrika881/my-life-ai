@@ -76,13 +76,13 @@ export default function JournalIndex({ journals, today, aiReport }) {
                 <form onSubmit={submit} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3 h-fit">
                     <h3 className="font-semibold text-sm flex items-center gap-2"><BookOpen className="w-4 h-4 text-blue-600" /> Bilan quotidien</h3>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                             type="date"
                             required
                             value={form.data.entry_date}
                             onChange={(e) => form.setData('entry_date', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
                         />
                         <input
                             type="number"
@@ -90,7 +90,7 @@ export default function JournalIndex({ journals, today, aiReport }) {
                             placeholder="Minutes travaillées"
                             value={form.data.time_spent_minutes}
                             onChange={(e) => form.setData('time_spent_minutes', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
                         />
                     </div>
 

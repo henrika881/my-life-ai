@@ -53,19 +53,19 @@ export default function SkillsIndex({ userSkills, projects, skillsGap }) {
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
                     <h3 className="font-semibold text-sm flex items-center gap-2"><Award className="w-4 h-4 text-blue-600" /> Mes compétences</h3>
                     <form onSubmit={submitSkill} className="space-y-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <input
                                 type="text"
                                 required
                                 placeholder="Ex: Python, Laravel, SQL..."
                                 value={skillForm.data.name}
                                 onChange={(e) => skillForm.setData('name', e.target.value)}
-                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                                className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                             />
                             <select
                                 value={skillForm.data.category}
                                 onChange={(e) => skillForm.setData('category', e.target.value)}
-                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                                className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                             >
                                 <option value="technical">Technique</option>
                                 <option value="personal">Personnelle</option>
@@ -143,11 +143,11 @@ export default function SkillsIndex({ userSkills, projects, skillsGap }) {
                             onChange={(e) => projectForm.setData('description', e.target.value)}
                             className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                         />
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <select
                                 value={projectForm.data.status}
                                 onChange={(e) => projectForm.setData('status', e.target.value)}
-                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                                className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                             >
                                 <option value="idea">Idée</option>
                                 <option value="in_progress">En cours</option>
@@ -159,7 +159,7 @@ export default function SkillsIndex({ userSkills, projects, skillsGap }) {
                                 placeholder="URL GitHub (optionnel)"
                                 value={projectForm.data.github_url}
                                 onChange={(e) => projectForm.setData('github_url', e.target.value)}
-                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                                className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                             />
                         </div>
                         <button type="submit" className="w-full py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium">

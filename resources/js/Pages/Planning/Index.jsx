@@ -39,16 +39,16 @@ export default function PlanningIndex({ tasks, goals, selectedDate }) {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <form onSubmit={submit} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="font-semibold text-sm flex items-center gap-2">
-                            <CalendarIcon className="w-4 h-4 text-blue-600" /> Nouvelle activité
+                            <CalendarIcon className="w-4 h-4 text-blue-600 shrink-0" /> Nouvelle activité
                         </h3>
                         <button
                             type="button"
                             onClick={() => router.post('/assistant/send', { message: 'Aide-moi à organiser ma journée de demain selon mes priorités.' })}
-                            className="text-[11px] text-blue-600 hover:underline flex items-center gap-1"
+                            className="text-xs text-blue-600 hover:underline flex items-center gap-1"
                         >
-                            <Sparkles className="w-3 h-3" /> Proposer via l'IA
+                            <Sparkles className="w-3.5 h-3.5" /> Proposer via l&apos;IA
                         </button>
                     </div>
 
@@ -58,14 +58,14 @@ export default function PlanningIndex({ tasks, goals, selectedDate }) {
                         placeholder="Titre de la tâche ou rendez-vous"
                         value={form.data.title}
                         onChange={(e) => form.setData('title', e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                        className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                     />
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <select
                             value={form.data.type}
                             onChange={(e) => form.setData('type', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                         >
                             <option value="task">Tâche</option>
                             <option value="appointment">Rendez-vous</option>
@@ -74,7 +74,7 @@ export default function PlanningIndex({ tasks, goals, selectedDate }) {
                         <select
                             value={form.data.priority}
                             onChange={(e) => form.setData('priority', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                         >
                             <option value="high">Haute</option>
                             <option value="medium">Moyenne</option>
@@ -85,7 +85,7 @@ export default function PlanningIndex({ tasks, goals, selectedDate }) {
                     <select
                         value={form.data.goal_id}
                         onChange={(e) => form.setData('goal_id', e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                        className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                     >
                         <option value="">-- Lier à un objectif (optionnel) --</option>
                         {goals.map((g) => (
@@ -98,21 +98,21 @@ export default function PlanningIndex({ tasks, goals, selectedDate }) {
                         required
                         value={form.data.scheduled_date}
                         onChange={(e) => form.setData('scheduled_date', e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                        className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                     />
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                             type="time"
                             value={form.data.start_time}
                             onChange={(e) => form.setData('start_time', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                         />
                         <input
                             type="time"
                             value={form.data.end_time}
                             onChange={(e) => form.setData('end_time', e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                            className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                         />
                     </div>
 
@@ -151,16 +151,16 @@ export default function PlanningIndex({ tasks, goals, selectedDate }) {
                     ) : (
                         <div className="space-y-3">
                             {visibleTasks.map((t) => (
-                                <div key={t.id} className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                                    <div>
-                                        <p className={`text-sm font-medium ${t.status === 'done' ? 'line-through text-slate-400' : ''}`}>
+                                <div key={t.id} className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                                    <div className="min-w-0 flex-1">
+                                        <p className={`text-sm font-medium break-words ${t.status === 'done' ? 'line-through text-slate-400' : ''}`}>
                                             {t.title}
                                         </p>
-                                        <p className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                                            <Clock className="w-3 h-3" /> {t.scheduled_date} {t.start_time ? `· ${t.start_time.slice(0, 5)}` : ''} · {t.type} · Priorité {t.priority}
+                                        <p className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+                                            <Clock className="w-3 h-3 shrink-0" /> <span>{t.scheduled_date}</span> {t.start_time ? <span>· {t.start_time.slice(0, 5)}</span> : ''} <span>· {t.type} · Priorité {t.priority}</span>
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-1.5">
+                                    <div className="flex items-center gap-1.5 shrink-0">
                                         {t.status !== 'done' && (
                                             <>
                                                 <button
