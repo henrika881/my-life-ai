@@ -115,9 +115,9 @@ export default function AssistantIndex({ conversations, activeConversation, memo
         <AppLayout title="Assistant IA Personnel">
             <Head title="Assistant IA" />
 
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-11rem)]">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6 min-h-[75vh] lg:h-[calc(100vh-11rem)]">
                 {/* Conversations Sidebar */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col max-h-64 lg:max-h-none">
                     <Link
                         href="/assistant"
                         className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 mb-3"
@@ -319,30 +319,31 @@ export default function AssistantIndex({ conversations, activeConversation, memo
                         )}
                     </div>
 
-                    <form onSubmit={handleSend} className="p-4 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+                    <form onSubmit={handleSend} className="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap sm:flex-nowrap gap-2">
                         <button
                             type="button"
                             onClick={toggleVoiceInput}
-                            className={`px-3 py-2.5 rounded-xl border text-sm flex items-center justify-center ${
+                            className={`px-3.5 py-3 min-h-[46px] rounded-xl border text-sm font-medium flex items-center justify-center gap-1.5 ${
                                 listening
                                     ? 'bg-rose-600 text-white border-rose-600 animate-pulse'
-                                    : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                             title={handsFree ? 'Parler (envoi automatique)' : 'Dicter au micro'}
                         >
-                            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                            {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5 text-blue-600" />}
+                            <span className="text-xs sm:hidden">{listening ? 'Écoute...' : 'Parler'}</span>
                         </button>
                         <input
                             type="text"
                             value={prompt}
                             onChange={(e) => setPrompt(e.target.value)}
-                            placeholder={handsFree ? 'Mode Mains Libres actif : appuyez sur le micro et parlez...' : 'Posez une question ou dictez au micro...'}
-                            className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder={handsFree ? 'Mode Mains Libres actif : appuyez sur Parler...' : 'Écrivez ou appuyez sur Parler...'}
+                            className="flex-1 min-w-[160px] min-h-[46px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                         <button
                             type="submit"
                             disabled={sending}
-                            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium flex items-center gap-2 disabled:opacity-60"
+                            className="px-4 py-3 min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium flex items-center gap-2 disabled:opacity-60"
                         >
                             <Send className="w-4 h-4" />
                             <span>{sending ? 'Analyse...' : 'Envoyer'}</span>

@@ -41,8 +41,21 @@ export default function AppLayout({ title, children }) {
     const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
     const [quickPrompt, setQuickPrompt] = useState('');
     const [darkMode, setDarkMode] = useState(Boolean(auth?.user?.profile?.dark_mode));
+    const [easyMode, setEasyMode] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return localStorage.getItem('mylife_easy_mode') === '1';
+        }
+        return false;
+    });
     const [installPrompt, setInstallPrompt] = useState(null);
     const [isStandalone, setIsStandalone] = useState(false);
+
+    useEffect(() => {
+        document.documentElement.classList.toggle('easy-mode', easyMode);
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('mylife_easy_mode', easyMode ? '1' : '0');
+        }
+    }, [easyMode]);
 
     useEffect(() => {
         const standalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
@@ -210,6 +223,19 @@ export default function AppLayout({ title, children }) {
                         </Link>
 
                         <button
+                            type="button"
+                            onClick={() => setEasyMode((prev) => !prev)}
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                                easyMode
+                                    ? 'bg-emerald-50 border-emerald-500 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            }`}
+                            title="Agrandir le texte (Mode Facile)"
+                        >
+                            A+
+                        </button>
+
+                        <button
                             onClick={handleToggleTheme}
                             className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                             title="Mode clair / sombre"
@@ -235,10 +261,43 @@ export default function AppLayout({ title, children }) {
                     </div>
                 )}
 
-                <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+                <main className="flex-1 p-4 pb-24 sm:p-6 lg:pb-6 max-w-7xl w-full mx-auto">
                     {children}
                 </main>
             </div>
+
+            {/* Mobile Bottom Navigation Bar (gros boutons clairs pour téléphone & seniors) */}
+            <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 h-16 px-1">
+                {[
+                    { label: 'Accueil', href: '/dashboard', icon: LayoutDashboard },
+                    { label: 'Assistant', href: '/assistant', icon: Bot },
+                    { label: 'Finances', href: '/finances', icon: Wallet },
+                    { label: 'Planning', href: '/planning', icon: Calendar },
+                ].map((tab) => {
+                    const Icon = tab.icon;
+                    const active = currentUrl.startsWith(tab.href);
+                    return (
+                        <Link
+                            key={tab.href}
+                            href={tab.href}
+                            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                                active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                        >
+                            <Icon className="w-5 h-5" />
+                            <span>{tab.label}</span>
+                        </Link>
+                    );
+                })}
+                <button
+                    type="button"
+                    onClick={() => setSidebarOpen(true)}
+                    className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"
+                >
+                    <Menu className="w-5 h-5" />
+                    <span>Menu</span>
+                </button>
+            </nav>
 
             {/* Quick AI Drawer accessible from every page */}
             {aiDrawerOpen && (
