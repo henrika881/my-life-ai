@@ -21,4 +21,4 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
 
 EXPOSE 8000
 
-CMD sh -c "if [ ! -f database/database.sqlite ]; then touch database/database.sqlite; fi && php artisan migrate --force && php artisan optimize && php -S 0.0.0.0:${PORT:-8000} -t public"
+CMD sh -c "DB_PATH=\"\${DB_DATABASE:-database/database.sqlite}\"; mkdir -p \"\$(dirname \"\$DB_PATH\")\"; if [ ! -f \"\$DB_PATH\" ]; then touch \"\$DB_PATH\"; fi && php artisan migrate --force && php artisan optimize && php -S 0.0.0.0:\${PORT:-8000} -t public"
